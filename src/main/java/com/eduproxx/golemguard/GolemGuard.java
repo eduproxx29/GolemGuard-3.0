@@ -625,11 +625,10 @@ public class GolemGuard extends JavaPlugin implements Listener {
     private void openUpgradeMenu(Player player, GolemData d) {
         Inventory inv = Bukkit.createInventory(null, 27, UPGRADE_MENU_TITLE);
 
-        inv.setItem(10, createItem(Material.NETHER_UPGRADE_SMITHING_TEMPLATE != null ? Material.ANVIL : Material.ANVIL,
+       inv.setItem(10, createItem(Material.ANVIL,
                 ChatColor.GOLD + "Nivel del Gólem: " + d.level + " / 5",
                 ChatColor.GRAY + "Coste subir: 4 Lingotes de Hierro",
                 d.type == EntityType.IRON_GOLEM ? ChatColor.YELLOW + "Nv.4: Flechas | Nv.5: Potencial full + Aura" : ChatColor.YELLOW + "Más vida y daño regulado"));
-
         inv.setItem(11, createItem(Material.SPYGLASS,
                 ChatColor.AQUA + "Rango: " + d.range + " bloques",
                 ChatColor.GRAY + "Clic izq.: +2 | Clic der.: -2 (6 a 24)"));
