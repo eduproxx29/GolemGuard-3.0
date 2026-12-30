@@ -27,7 +27,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.inventory.meta.SkullMeta;
-import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
@@ -78,7 +77,6 @@ public class GolemGuard extends JavaPlugin implements Listener {
     private final Map<UUID, String> menuGolemId = new HashMap<>();
     private final Map<Location, UUID> lastPumpkinPlacer = new HashMap<>();
     private final Map<String, Long> alertCooldown = new HashMap<>();
-    private final Map<String, Integer> fireTickCounter = new HashMap<>();
 
     private File dataFile;
 
@@ -297,6 +295,7 @@ public class GolemGuard extends JavaPlugin implements Listener {
             Entity existing = d.activeEntityId != null ? Bukkit.getEntity(d.activeEntityId) : null;
             if (existing instanceof LivingEntity le && !le.isDead()) {
                 le.teleport(spawnLoc);
+                applyStatsToEntity(le, d);
                 updateHologram(le, d);
             } else {
                 spawnGolemFromData(d, spawnLoc);
@@ -549,7 +548,7 @@ public class GolemGuard extends JavaPlugin implements Listener {
                     ChatColor.GRAY + "Jugadores eliminados: " + d.playerKills));
         }
 
-        // Slot 31: Stats (para Iron)
+        // Slot 31: Stats
         inv.setItem(31, createItem(Material.BOOK, ChatColor.LIGHT_PURPLE + "Bajas Totales: " + (d.mobKills + d.playerKills),
                 ChatColor.GRAY + "Mobs: " + d.mobKills + " | Jugadores: " + d.playerKills,
                 ChatColor.GRAY + "Rango: " + d.range + " bloques"));
@@ -571,6 +570,8 @@ public class GolemGuard extends JavaPlugin implements Listener {
             case 10 -> {
                 if (d.type == EntityType.IRON_GOLEM) d.mode = d.mode.equals("PATROL") ? "GUARD" : "PATROL";
                 else d.mode = d.mode.equals("TURRET") ? "FREE" : "TURRET";
+                Entity e = d.activeEntityId != null ? Bukkit.getEntity(d.activeEntityId) : null;
+                if (e instanceof LivingEntity le) applyStatsToEntity(le, d);
                 saveAllData();
                 updateHologramById(d);
                 player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.3f);
@@ -625,10 +626,11 @@ public class GolemGuard extends JavaPlugin implements Listener {
     private void openUpgradeMenu(Player player, GolemData d) {
         Inventory inv = Bukkit.createInventory(null, 27, UPGRADE_MENU_TITLE);
 
-       inv.setItem(10, createItem(Material.ANVIL,
+        inv.setItem(10, createItem(Material.ANVIL,
                 ChatColor.GOLD + "Nivel del Gólem: " + d.level + " / 5",
                 ChatColor.GRAY + "Coste subir: 4 Lingotes de Hierro",
                 d.type == EntityType.IRON_GOLEM ? ChatColor.YELLOW + "Nv.4: Flechas | Nv.5: Potencial full + Aura" : ChatColor.YELLOW + "Más vida y daño regulado"));
+
         inv.setItem(11, createItem(Material.SPYGLASS,
                 ChatColor.AQUA + "Rango: " + d.range + " bloques",
                 ChatColor.GRAY + "Clic izq.: +2 | Clic der.: -2 (6 a 24)"));
@@ -954,11 +956,11 @@ public class GolemGuard extends JavaPlugin implements Listener {
                             golem.getPathfinder().moveTo(baseLoc.clone().add(0.5, 1, 0.5), 1.0);
                         }
                     } else if (d.type == EntityType.SNOW_GOLEM && d.mode.equals("TURRET") && baseLoc != null) {
-                        // Mantener fijo en su posición
                         Location center = baseLoc.clone().add(0.5, 1.0, 0.5);
-                        if (golem.getLocation().distanceSquared(center) > 1.0) golem.teleport(center);
-                        golem.setAI(true);
+                        if (golem.getLocation().distanceSquared(center) > 0.25) golem.teleport(center);
                         golem.getPathfinder().stopPathfinding();
+                        AttributeInstance spd = golem.getAttribute(Attribute.MOVEMENT_SPEED);
+                        if (spd != null && spd.getBaseValue() != 0.0) spd.setBaseValue(0.0);
                     }
 
                     // Buscar objetivo según prioridad y rango
@@ -1211,6 +1213,12 @@ public class GolemGuard extends JavaPlugin implements Listener {
             double val = (d.type == EntityType.IRON_GOLEM ? 100.0 : 20.0) + (d.level - 1) * 25.0;
             hp.setBaseValue(val);
             le.setHealth(Math.min(val, le.getHealth() > 0 ? le.getHealth() : val));
+        }
+        if (d.type == EntityType.SNOW_GOLEM) {
+            AttributeInstance spd = le.getAttribute(Attribute.MOVEMENT_SPEED);
+            if (spd != null) {
+                spd.setBaseValue(d.mode.equals("TURRET") ? 0.0 : 0.2);
+            }
         }
     }
 
