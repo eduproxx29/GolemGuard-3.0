@@ -1,0 +1,6 @@
+name: GolemGuard
+version: 3.0
+main: com.eduproxx.golemguard.GolemGuard
+api-version: '1.21'
+author: EDUPROXX29
+description: Gólems de Hierro y Nieve con bloque base portátil, flechas (con pociones/encantamientos), alternancia, Blacklist/Whitelist, Berserker y persistencia total.
